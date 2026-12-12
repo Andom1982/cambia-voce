@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cambia Voce</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: giocoso ma preciso, come un buon effetto da palco
+   IDEA: un pedale effetti per chitarra, rosso, con schermo e interruttore a pedale
+   PICTURE: il pedale stesso: oscilloscopio vivo della tua voce + grande footswitch
+   COLOUR and TYPE: vermiglio pieno, grafite, bianco; Archivo 800 + Inter
+   LAYOUT: titolo breve, pedale, preset a chip, manopole a slider, registrazione */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f5f3,#121214);--ink:light-dark(#18181b,#f1f1f2);--mute:light-dark(#5d5d66,#a3a3ad);
+  --card:light-dark(#fff,#1d1d21);--line:light-dark(#e3e2df,#2c2c32);
+  --red:light-dark(#e5402a,#d8452f);--red2:light-dark(#b52c1a,#a53322);--screen:#101113;--glow:#ffd9cf;
+  --r:22px;--ease:cubic-bezier(.16,1,.3,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:720px;margin:0 auto;padding:24px 16px 48px}
+h1{font:800 clamp(32px,7vw,44px)/1.05 Archivo,sans-serif;margin:0 0 4px;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:0 0 20px}
+.pedal{background:linear-gradient(160deg,var(--red),var(--red2));border-radius:28px;padding:18px;
+  box-shadow:0 24px 48px -16px rgb(150 30 10/.45),inset 0 1px 0 rgb(255 255 255/.25)}
+.screen{position:relative;height:clamp(150px,34vw,200px);background:var(--screen);border-radius:16px;overflow:hidden;
+  box-shadow:inset 0 2px 10px rgb(0 0 0/.6)}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%}
+.scrtxt{position:absolute;left:14px;top:10px;color:var(--glow);font:500 13px Archivo,sans-serif;opacity:.85}
+.meter{position:absolute;left:14px;right:14px;bottom:10px;height:4px;background:#2a2b2f;border-radius:4px}
+.meter i{display:block;height:100%;width:0;background:var(--glow);border-radius:4px;transition:width 60ms}
+.row{display:flex;align-items:center;gap:16px;margin-top:18px}
+.foot{flex:none;width:92px;height:92px;border-radius:50%;border:0;cursor:pointer;
+  background:radial-gradient(circle at 35% 30%,#fafafa,#b9b9be 60%,#7d7d84);box-shadow:0 8px 16px rgb(0 0 0/.35),inset 0 -4px 8px rgb(0 0 0/.25);
+  transition:transform 120ms var(--ease);font:800 14px Archivo,sans-serif;color:#2a2a2e}
+.foot:active{transform:scale(.95)}.foot:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.led{width:14px;height:14px;border-radius:50%;background:#4a1810;box-shadow:inset 0 1px 2px rgb(0 0 0/.5);flex:none}
+.on .led{background:#7dff8a;box-shadow:0 0 12px #7dff8a}
+.state{color:#fff;font-weight:500}.state small{display:block;opacity:.8;font-weight:400;font-size:14px}
+h2{font:800 20px/1.2 Archivo,sans-serif;margin:28px 0 12px}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.chip{min-height:64px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;cursor:pointer;
+  font:600 15px Inter,sans-serif;padding:8px 6px;transition:transform 120ms var(--ease),border-color 120ms,background 120ms}
+.chip small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.chip:active{transform:scale(.97)}.chip:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.chip[aria-pressed=true]{border-color:var(--red);background:light-dark(#fdece8,#2e1a17)}
+.knobs{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px 16px}
+.k{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.2em;align-items:center;gap:12px;min-height:52px}
+.k+.k{border-top:1px solid var(--line)}
+.k output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--red);height:44px}
+.btn{min-height:48px;padding:0 20px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font:600 16px Inter,sans-serif;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:default}.btn.rec{background:var(--red);color:#fff}
+.btn:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.clips{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+.clips li{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.clips audio{flex:1 1 220px;height:40px}.clips a{color:var(--red);font-weight:600}
+.empty{color:var(--mute);font-size:15px;margin:10px 0 0}
+.tip{margin-top:24px;padding:14px 16px;border-radius:14px;background:light-dark(#fff4d6,#2b2513);font-size:15px}
+.lat{position:absolute;right:14px;top:10px;color:var(--glow);font:500 13px Archivo,sans-serif;font-variant-numeric:tabular-nums;opacity:.85}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px}
+.seg button{min-height:56px;border:0;border-radius:11px;background:transparent;color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer;transition:background 120ms}
+.seg button small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--red);color:#fff}.seg button[aria-pressed=true] small{color:#ffe3dc}
+.seg button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0}
+.err{display:none;margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff;color:#8a1d10;font-size:15px}
+.err.show{display:block}
+@media(max-width:480px){.chips{grid-template-columns:repeat(2,minmax(0,1fr))}.k{grid-template-columns:6em minmax(0,1fr) 3.6em}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:1ms!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Cambia Voce</h1>
+  <p class="sub">Parli nel microfono, esce subito trasformata dagli altoparlanti.</p>
+
+  <section class="pedal" id="pedal">
+    <div class="screen"><canvas id="scope"></canvas><span class="scrtxt" id="scrtxt">Normale</span><span class="lat" id="lat"></span><div class="meter"><i id="lvl"></i></div></div>
+    <div class="row">
+      <button class="foot" id="foot" aria-label="Accendi o spegni il cambia voce">ON</button>
+      <span class="led" aria-hidden="true"></span>
+      <div class="state" id="state">Spento<small>Premi ON e consenti il microfono</small></div>
+    </div>
+    <div class="err" id="err" role="alert"></div>
+  </section>
+
+  <h2>Velocità</h2>
+  <div class="seg" role="group" aria-label="Velocità di risposta">
+    <button data-m="istantaneo" aria-pressed="false">Istantaneo<small>ritardo minimo</small></button>
+    <button data-m="veloce" aria-pressed="true">Veloce<small>consigliato</small></button>
+    <button data-m="qualita" aria-pressed="false">Qualità<small>più naturale</small></button>
+  </div>
+  <p class="note">Conta solo quando il tono è cambiato: con Tono a 0 il segnale passa diretto, senza ritardo aggiunto.</p>
+
+  <h2>Voci</h2>
+  <div class="chips" id="chips"></div>
+
+  <h2>Regolazioni</h2>
+  <div class="knobs">
+    <label class="k"><span>Tono</span><input type="range" id="pitch" min="-12" max="12" step="1" value="0"><output id="o-pitch">0</output></label>
+    <label class="k"><span>Robotico</span><input type="range" id="ring" min="0" max="100" value="0"><output id="o-ring">0%</output></label>
+    <label class="k"><span>Eco</span><input type="range" id="echo" min="0" max="100" value="0"><output id="o-echo">0%</output></label>
+    <label class="k"><span>Riverbero</span><input type="range" id="verb" min="0" max="100" value="0"><output id="o-verb">0%</output></label>
+    <label class="k"><span>Volume</span><input type="range" id="vol" min="0" max="150" value="100"><output id="o-vol">100%</output></label>
+  </div>
+
+  <h2>Registra</h2>
+  <button class="btn" id="recBtn" disabled>Registra la voce trasformata</button>
+  <ul class="clips" id="clips"></ul>
+  <p class="empty" id="empty">Accendi il pedale per registrare una clip da riascoltare o scaricare.</p>
+
+  <p class="tip"><b>Usa cuffie con il filo.</b> Le cuffie Bluetooth da sole aggiungono 150–300 ms e nessun software può toglierli. Senza cuffie il microfono riprende gli altoparlanti e il suono fischia (effetto Larsen). Con lo speaker del telefono tieni il volume basso e allontanalo dalla bocca.</p>
+</div>
+
+<script>
+{
+const PRESETS=[
+  {id:'normale',n:'Normale',d:'pulita',pitch:0,ring:0,echo:0,verb:0},
+  {id:'scoiattolo',n:'Scoiattolo',d:'acuta',pitch:8,ring:0,echo:0,verb:5},
+  {id:'mostro',n:'Mostro',d:'cavernosa',pitch:-7,ring:0,echo:0,verb:25,drive:.4},
+  {id:'robot',n:'Robot',d:'metallica',pitch:0,ring:85,ringHz:55,echo:15,verb:10},
+  {id:'alieno',n:'Alieno',d:'tremolante',pitch:4,ring:40,ringHz:180,vib:1.2,echo:20,verb:20},
+  {id:'radio',n:'Radio',d:'walkie-talkie',pitch:0,ring:0,echo:0,verb:0,band:true,drive:.6},
+  {id:'caverna',n:'Caverna',d:'rimbombo',pitch:-2,ring:0,echo:35,verb:80},
+  {id:'gigante',n:'Gigante',d:'profonda',pitch:-12,ring:0,echo:10,verb:40,drive:.2}
+];
+const $=id=>document.getElementById(id);
+const sl={pitch:$('pitch'),ring:$('ring'),echo:$('echo'),verb:$('verb'),vol:$('vol')};
+let ctx,nodes,stream,cur=PRESETS[0],rec,chunks=[],running=false,mode='veloce';
+const GRAIN={istantaneo:.009,veloce:.015,qualita:.035};
+
+$('chips').innerHTML=PRESETS.map(p=>`<button class="chip" data-id="${p.id}" aria-pressed="${p.id==='normale'}">${p.n}<small>${p.d}</small></button>`).join('');
+
+const WORKLET=`class PS extends AudioWorkletProcessor{
+static get parameterDescriptors(){return[{name:'ratio',defaultValue:1,minValue:.25,maxValue:4}]}
+constructor(o){super();this.N=16384;this.b=new Float32Array(this.N);this.w=0;this.p=0;this.win=Math.round(sampleRate*((o.processorOptions&&o.processorOptions.grain)||.015));this.port.onmessage=e=>{this.win=Math.max(64,Math.round(sampleRate*e.data))}}
+rd(pos){const N=this.N;pos=((pos%N)+N)%N;const i=Math.floor(pos),f=pos-i;return this.b[i]*(1-f)+this.b[(i+1)%N]*f}
+process(ins,outs,pr){const inp=ins[0]&&ins[0][0],out=outs[0];if(!inp){return true}
+const r=pr.ratio,W=this.win;
+for(let i=0;i<inp.length;i++){const ratio=r.length>1?r[i]:r[0];this.b[this.w]=inp[i];
+this.p+=(1-ratio)/W;this.p-=Math.floor(this.p);const p2=(this.p+.5)%1;
+const g1=Math.sin(Math.PI*this.p)**2,g2=Math.sin(Math.PI*p2)**2;
+const y=Math.abs(ratio-1)<1e-4?inp[i]:this.rd(this.w-1-this.p*W)*g1+this.rd(this.w-1-p2*W)*g2;
+for(let c=0;c<out.length;c++)out[c][i]=y;this.w=(this.w+1)%this.N}
+return true}}
+registerProcessor('pitch-shift',PS);`;
+
+function impulse(c,sec){const len=c.sampleRate*sec,b=c.createBuffer(2,len,c.sampleRate);
+  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}return b}
+function curve(k){const n=1024,a=new Float32Array(n);for(let i=0;i<n;i++){const x=i/n*2-1;a[i]=(1+k)*x/(1+k*Math.abs(x))}return a}
+
+async function build(){
+  const AC=window.AudioContext||window.webkitAudioContext;try{ctx=new AC({latencyHint:0})}catch(_){ctx=new AC({latencyHint:'interactive'})}
+  const url=URL.createObjectURL(new Blob([WORKLET],{type:'application/javascript'}));
+  await ctx.audioWorklet.addModule(url);
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,latency:0,channelCount:1}});
+  const n={};
+  n.src=ctx.createMediaStreamSource(stream);
+  n.ps=new AudioWorkletNode(ctx,'pitch-shift',{processorOptions:{grain:GRAIN[mode]}});
+  n.vib=ctx.createOscillator();n.vibAmt=ctx.createGain();n.vibAmt.gain.value=0;n.vib.frequency.value=6;n.vib.connect(n.vibAmt).connect(n.ps.parameters.get('ratio'));n.vib.start();
+  n.ringDry=ctx.createGain();n.ringWet=ctx.createGain();n.ringMod=ctx.createGain();n.ringMod.gain.value=0;
+  n.ringOsc=ctx.createOscillator();n.ringOsc.frequency.value=55;n.ringOsc.connect(n.ringMod.gain);n.ringOsc.start();
+  n.filt=ctx.createBiquadFilter();n.filt.type='allpass';
+  n.shape=ctx.createWaveShaper();n.shape.oversample='none';
+  n.sum=ctx.createGain();
+  n.delay=ctx.createDelay(1);n.delay.delayTime.value=.28;n.fb=ctx.createGain();n.fb.gain.value=.38;n.echoSend=ctx.createGain();
+  n.conv=ctx.createConvolver();n.conv.buffer=impulse(ctx,2.6);n.verbSend=ctx.createGain();
+  n.out=ctx.createGain();n.an=ctx.createAnalyser();n.an.fftSize=2048;n.recDest=ctx.createMediaStreamDestination();
+  n.src.connect(n.ps);
+  n.ps.connect(n.ringDry);n.ps.connect(n.ringMod);n.ringMod.connect(n.ringWet);
+  n.ringDry.connect(n.filt);n.ringWet.connect(n.filt);
+  n.filt.connect(n.shape).connect(n.sum);
+  n.sum.connect(n.out);
+  n.sum.connect(n.echoSend).connect(n.delay);n.delay.connect(n.fb).connect(n.delay);n.delay.connect(n.out);
+  n.sum.connect(n.verbSend).connect(n.conv).connect(n.out);
+  n.out.connect(n.an);n.out.connect(ctx.destination);n.out.connect(n.recDest);
+  nodes=n;apply(cur);
+}
+
+function setP(param,v){param.setTargetAtTime(v,ctx.currentTime,.03)}
+function update(){
+  const v=k=>+sl[k].value;
+  ['pitch','ring','echo','verb','vol'].forEach(k=>$('o-'+k).textContent=k==='pitch'?(v(k)>0?'+':'')+v(k):v(k)+'%');
+  if(!nodes)return;const n=nodes;
+  setP(n.ps.parameters.get('ratio'),Math.pow(2,v('pitch')/12));
+  const r=v('ring')/100;setP(n.ringWet.gain,r);setP(n.ringDry.gain,1-r);
+  showLat();
+  setP(n.echoSend.gain,v('echo')/100*.7);setP(n.verbSend.gain,v('verb')/100*.9);setP(n.out.gain,v('vol')/100);
+}
+function apply(p){
+  cur=p;sl.pitch.value=p.pitch;sl.ring.value=p.ring;sl.echo.value=p.echo;sl.verb.value=p.verb;
+  $('scrtxt').textContent=p.n;
+  document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.id===p.id));
+  if(nodes){const n=nodes;
+    setP(n.ringOsc.frequency,p.ringHz||55);setP(n.vibAmt.gain,p.vib?p.vib*.06:0);
+    if(p.band){n.filt.type='bandpass';n.filt.frequency.value=1600;n.filt.Q.value=1.2}else{n.filt.type='allpass'}
+    n.shape.curve=p.drive?curve(p.drive*30):null;
+  }
+  update();
+}
+
+function draw(){
+  const cv=$('scope'),g=cv.getContext('2d'),buf=new Float32Array(nodes.an.fftSize);
+  const loop=()=>{if(!running){g.clearRect(0,0,cv.width,cv.height);$('lvl').style.width='0';return}
+    const dpr=devicePixelRatio||1,W=cv.clientWidth*dpr,H=cv.clientHeight*dpr;
+    if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+    nodes.an.getFloatTimeDomainData(buf);g.clearRect(0,0,W,H);
+    g.strokeStyle='rgba(255,217,207,.15)';g.lineWidth=dpr;g.beginPath();g.moveTo(0,H/2);g.lineTo(W,H/2);g.stroke();
+    g.strokeStyle='#ffd9cf';g.lineWidth=2.5*dpr;g.lineJoin='round';g.beginPath();
+    let peak=0;const step=buf.length/W;
+    for(let x=0;x<W;x++){const s=buf[Math.floor(x*step)];peak=Math.max(peak,Math.abs(s));const y=H/2-s*H*.42;x?g.lineTo(x,y):g.moveTo(x,y)}
+    g.stroke();$('lvl').style.width=Math.min(100,peak*140)+'%';requestAnimationFrame(loop)};
+  loop();
+}
+
+function showLat(){if(!ctx){$('lat').textContent='';return}
+  const tr=stream&&stream.getAudioTracks()[0],inL=(tr&&tr.getSettings().latency)||0;
+  const sys=(ctx.baseLatency||0)+(ctx.outputLatency||0)+inL,ps=(+sl.pitch.value!==0||cur.vib)?GRAIN[mode]/2:0;
+  $('lat').textContent='≈ '+Math.round((sys+ps)*1000)+' ms';}
+function setMode(m){mode=m;document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  if(nodes)nodes.ps.port.postMessage(GRAIN[m]);showLat()}
+document.querySelector('.seg').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+function setState(t,s){$('state').innerHTML='';$('state').append(t);const sm=document.createElement('small');sm.textContent=s;$('state').append(sm)}
+function showErr(m){$('err').textContent=m;$('err').classList.toggle('show',!!m)}
+
+$('foot').onclick=async()=>{
+  showErr('');
+  if(running){running=false;if(rec&&rec.state==='recording')rec.stop();stream.getTracks().forEach(t=>t.stop());await ctx.close();ctx=nodes=null;
+    $('pedal').classList.remove('on');$('foot').textContent='ON';setState('Spento','Premi ON e consenti il microfono');$('recBtn').disabled=true;return}
+  if(!window.isSecureContext||!navigator.mediaDevices){showErr('Il microfono funziona solo da un indirizzo https:// o da file aperto sul computer. Pubblica questo file (es. GitHub Pages o Netlify Drop) e aprilo dal link.');return}
+  setState('Avvio…','Consenti l’uso del microfono');
+  try{await build();running=true;draw();setTimeout(showLat,500);$('pedal').classList.add('on');$('foot').textContent='OFF';setState('Acceso','Parla: ti senti trasformato in tempo reale');$('recBtn').disabled=!window.MediaRecorder}
+  catch(e){console.log(e);if(ctx)ctx.close();ctx=nodes=null;setState('Spento','Premi ON e consenti il microfono');
+    showErr(e.name==='NotAllowedError'?'Permesso microfono negato. Abilitalo nelle impostazioni del browser per questo sito e riprova.':'Non riesco ad avviare l’audio su questo browser. Prova con Chrome, Edge o Safari aggiornati.')}
+};
+
+$('chips').onclick=e=>{const b=e.target.closest('.chip');if(b)apply(PRESETS.find(p=>p.id===b.dataset.id))};
+Object.values(sl).forEach(s=>s.oninput=update);
+
+$('recBtn').onclick=()=>{
+  if(rec&&rec.state==='recording'){rec.stop();return}
+  chunks=[];rec=new MediaRecorder(nodes.recDest.stream);
+  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  rec.onstop=()=>{const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'}),u=URL.createObjectURL(blob);
+    const ext=(rec.mimeType||'').includes('mp4')?'m4a':'webm',name=`voce-${cur.id}-${new Date().toTimeString().slice(0,8).replace(/:/g,'')}.${ext}`;
+    const li=document.createElement('li');const au=document.createElement('audio');au.controls=true;au.src=u;
+    const a=document.createElement('a');a.href=u;a.download=name;a.textContent='Scarica';
+    const t=document.createElement('span');t.textContent=cur.n;li.append(t,au,a);$('clips').prepend(li);$('empty').style.display='none';
+    $('recBtn').textContent='Registra la voce trasformata';$('recBtn').classList.remove('rec')};
+  rec.start();$('recBtn').textContent='■ Ferma registrazione';$('recBtn').classList.add('rec');
+};
+update();
+}
+</script>
+</body>
+</html>
